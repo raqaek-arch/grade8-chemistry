@@ -51,6 +51,8 @@ export const WORLD3 = {
       title: 'جناح الحموض',
       code: 'W3-M1',
       badge: 'w3s9',
+      videoUrl: null, // e.g. `${import.meta.env.BASE_URL}videos/s9.mp4` or YouTube embed URL
+      videoDurationSec: null,
       goals: 'استقصاء خصائص الحموض (أثرها في ورقة دوار الشمس، توصيلها للكهرباء، تفاعلها مع الفلزات) وتأيّنها في الماء واستخداماتها.',
       steps: [
         {
@@ -180,6 +182,8 @@ export const WORLD3 = {
       title: 'جناح القواعد',
       code: 'W3-M2',
       badge: 'w3s10',
+      videoUrl: null,
+      videoDurationSec: null,
       goals: 'استقصاء خصائص القواعد وتأيّنها في الماء وإنتاج أيونات [[OH⁻]]، واستخداماتها الحياتية.',
       steps: [
         {
@@ -286,6 +290,8 @@ export const WORLD3 = {
       title: 'جناح الأملاح',
       code: 'W3-M3',
       badge: 'w3s11',
+      videoUrl: null,
+      videoDurationSec: null,
       goals: 'تفسير تفاعل التعادل وتكوّن الملح والماء، وموازنة معادلته، والتعرّف على أملاح متعددة واستخداماتها.',
       steps: [
         {
@@ -394,6 +400,8 @@ export const WORLD3 = {
       title: 'جناح الأكاسيد',
       code: 'W3-M4',
       badge: 'w3s12',
+      videoUrl: null,
+      videoDurationSec: null,
       goals: 'التمييز بين الأكاسيد الحمضية والقاعدية، إكمال معادلاتها، مساعدة مي في القوارير الأربع، وبناء خريطة المفاهيم.',
       steps: [
         {

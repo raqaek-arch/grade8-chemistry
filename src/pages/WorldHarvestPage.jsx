@@ -4,11 +4,13 @@ import { CheckCircle2, Sparkles } from 'lucide-react';
 import { getWorld, sessionLabel } from '../data';
 import { useChemStore } from '../store/useChemStore';
 import { useWorldTheme } from '../hooks/useWorldTheme';
+import { getLockStatus } from '../lib/progression';
 import { makeCode } from '../lib/utils';
 import { awardBadge } from '../lib/rewards';
 import { renderRich } from '../components/ui/RichText';
 import TopHUD from '../components/layout/TopHUD';
 import StudentCard from '../components/layout/StudentCard';
+import LockedGateCard from '../components/layout/LockedGateCard';
 import ClassroomCopyCard from '../components/layout/ClassroomCopyCard';
 import Button from '../components/ui/Button';
 import { Card, Tag, Stars } from '../components/ui/primitives';
@@ -28,6 +30,7 @@ export default function WorldHarvestPage() {
   const name = useChemStore((s) => s.name);
   const sessions = useChemStore((s) => s.sessions);
   const results = useChemStore((s) => s.results);
+  const teacherOverride = useChemStore((s) => s.teacherOverride);
   const reflections = useChemStore((s) => s.reflections);
   const setReflection = useChemStore((s) => s.setReflection);
 
@@ -55,6 +58,23 @@ export default function WorldHarvestPage() {
   }
 
   const h = world.harvest;
+  const { locked, requiredSession } = getLockStatus({
+    world,
+    isHarvest: true,
+    sessions,
+    results,
+    teacherOverride,
+  });
+
+  if (locked) {
+    return (
+      <div className="pb-16">
+        <TopHUD title={h.title} subtitle={`${world.title} • ${world.lesson}`} homeTo="/" />
+        <LockedGateCard targetTitle={h.title} requiredSession={requiredSession} />
+      </div>
+    );
+  }
+
   const totalScore = world.sessions.reduce((acc, s) => acc + (results[s.id]?.score || 0), 0);
   const totalPossible = world.sessions.reduce((acc, s) => acc + (results[s.id]?.total || 0), 0);
   const code = makeCode(h.code, doneCount, totalCount, name, `${totalScore}/${totalPossible}`);

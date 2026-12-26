@@ -39,6 +39,7 @@ const DEFAULTS = {
   // preferences
   theme: 'dark',
   sound: true,
+  teacherOverride: false,
   // gamification
   xp: 0,
   streak: 0,
@@ -63,6 +64,7 @@ export const useChemStore = create(
       setProfile: (patch) => set(patch),
       toggleTheme: () => set((s) => ({ theme: s.theme === 'dark' ? 'light' : 'dark' })),
       toggleSound: () => set((s) => ({ sound: !s.sound })),
+      setTeacherOverride: (enabled) => set({ teacherOverride: !!enabled }),
 
       /* ---------- session progress ---------- */
       getSession: (sid) => get().sessions[sid] || emptySession(),

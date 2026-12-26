@@ -30,3 +30,21 @@ export const ALL_SESSIONS = WORLDS.flatMap((w) => w.sessions.map((s) => ({ ...s,
 
 /** "الحصة 2" or "إثرائي" label */
 export const sessionLabel = (s) => (typeof s.num === 'number' ? `الحصة ${s.num}` : s.num);
+
+/**
+ * Returns the runnable steps for a session.
+ * When `session.videoUrl` is set, inserts a mandatory Step 0 ("🎬 شاهد فيديو التمهيد")
+ * before the rest of the steps. When `videoUrl` is null/empty, returns `session.steps` as-is.
+ */
+export function getSessionSteps(session) {
+  if (!session) return [];
+  if (!session.videoUrl) return session.steps || [];
+  const videoStep = {
+    type: 'video',
+    title: '🎬 شاهد فيديو التمهيد',
+    lead: 'شاهد فيديو التمهيد (85% على الأقل) قبل الانتقال إلى أنشطة الحصة.',
+    videoUrl: session.videoUrl,
+    videoDurationSec: session.videoDurationSec || 60,
+  };
+  return [videoStep, ...(session.steps || [])];
+}

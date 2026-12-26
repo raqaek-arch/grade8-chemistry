@@ -3,6 +3,7 @@
    ZERO placeholders remain — every route & step is live and interactive!
    ===================================================================== */
 import StepPlaceholder from './StepPlaceholder';
+import VideoStep from './VideoStep';
 import FlipCards from './FlipCards';
 import PredictionHook from './PredictionHook';
 import SegmentedExplainer from './SegmentedExplainer';
@@ -38,6 +39,7 @@ import {
 
 export const ENGINES = {
   // Core pedagogical engines (used across all 3 worlds)
+  video: VideoStep,
   cards: FlipCards,
   predict: PredictionHook,
   story: PredictionHook,

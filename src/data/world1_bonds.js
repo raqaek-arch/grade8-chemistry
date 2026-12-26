@@ -54,6 +54,8 @@ export const WORLD1 = {
       title: 'شفرة الاستقرار',
       code: 'W1-M1',
       badge: 'w1s2',
+      videoUrl: null, // e.g. `${import.meta.env.BASE_URL}videos/s2.mp4` or YouTube embed URL
+      videoDurationSec: null,
       goals: 'تفسير قاعدة الثمانية وتكوّن الأيونات الموجبة والسالبة بانتقال الإلكترونات، والتمييز بين الرابطة الأيونية والتساهمية.',
       steps: [
         {
@@ -184,6 +186,8 @@ export const WORLD1 = {
       title: 'ورشة الصيغ',
       code: 'W1-M2',
       badge: 'w1s3',
+      videoUrl: null,
+      videoDurationSec: null,
       goals: 'كتابة الصيغ الكيميائية للمركبات الأيونية بتطبيق قاعدة التعادل (مجموع الشحنات = صفر).',
       steps: [
         {
@@ -316,6 +320,8 @@ export const WORLD1 = {
       title: 'شراكة الزيتون',
       code: 'W1-M3',
       badge: 'w1s4',
+      videoUrl: null,
+      videoDurationSec: null,
       goals: 'تفسير الرابطة التساهمية الأحادية والثنائية بالمشاركة في الإلكترونات وتمثيلها بالنقاط والخطوط.',
       steps: [
         {

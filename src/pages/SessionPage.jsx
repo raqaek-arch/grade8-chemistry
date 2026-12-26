@@ -1,14 +1,17 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { getSession, sessionLabel } from '../data';
+import { Lock } from 'lucide-react';
+import { getSession, sessionLabel, getSessionSteps } from '../data';
 import { useChemStore } from '../store/useChemStore';
 import { useWorldTheme } from '../hooks/useWorldTheme';
 import { finishSession } from '../lib/mastery';
+import { getLockStatus } from '../lib/progression';
 import { renderRich } from '../components/ui/RichText';
 import TopHUD from '../components/layout/TopHUD';
 import FooterNav from '../components/layout/FooterNav';
 import StudentCard from '../components/layout/StudentCard';
+import LockedGateCard from '../components/layout/LockedGateCard';
 import { CopyButton, formatClassroomText } from '../components/layout/ClassroomCopyCard';
 import Button from '../components/ui/Button';
 import Modal from '../components/ui/Modal';
@@ -32,6 +35,7 @@ export default function SessionPage() {
   const xp = useChemStore((s) => s.xp);
   const sessions = useChemStore((s) => s.sessions);
   const results = useChemStore((s) => s.results);
+  const teacherOverride = useChemStore((s) => s.teacherOverride);
   const setStep = useChemStore((s) => s.setStep);
   const markStepDone = useChemStore((s) => s.markStepDone);
   const addHint = useChemStore((s) => s.addHint);
@@ -55,22 +59,31 @@ export default function SessionPage() {
 
   const session = found?.session;
   const world = found?.world;
+  const steps = useMemo(() => getSessionSteps(session), [session]);
   const st = session ? sessions[session.id] || { step: 0, max: 0, done: false, hints: 0, stars: 0 } : null;
   const res = session ? results[session.id] : null;
+  const videoBlocked =
+    steps[0]?.type === 'video' && !st?.done && (st?.max || 0) < 1 && !teacherOverride;
 
   const openStep = useCallback(
     (targetIdx) => {
-      if (!session) return;
-      const clamped = Math.max(0, Math.min(session.steps.length - 1, targetIdx));
+      if (!session || !steps.length) return;
+      const curSt = useChemStore.getState().getSession(session.id);
+      const isVideoLocked =
+        steps[0]?.type === 'video' &&
+        !curSt.done &&
+        (curSt.max || 0) < 1 &&
+        !useChemStore.getState().teacherOverride;
+      const safeTarget = isVideoLocked ? 0 : targetIdx;
+      const clamped = Math.max(0, Math.min(steps.length - 1, safeTarget));
       setIdx(clamped);
       setView('step');
       setStep(session.id, clamped);
-      const curSt = useChemStore.getState().getSession(session.id);
       setStepDone(curSt.done || clamped < curSt.max);
       setHintOpen(false);
       window.scrollTo(0, 0);
     },
-    [session, setStep]
+    [session, steps, setStep]
   );
 
   const handleStepDone = useCallback(() => {
@@ -96,7 +109,31 @@ export default function SessionPage() {
     );
   }
 
-  const steps = session.steps;
+  const { locked, requiredSession } = getLockStatus({
+    session,
+    world,
+    isEnrichment: found.isEnrichment,
+    sessions,
+    results,
+    teacherOverride,
+  });
+
+  if (locked) {
+    return (
+      <div className="pb-16">
+        <TopHUD
+          title={`${sessionLabel(session)}: ${session.title}`}
+          subtitle={`${world.title} • ${world.lesson}`}
+          homeTo="/"
+        />
+        <LockedGateCard
+          targetTitle={`${sessionLabel(session)}: ${session.title}`}
+          requiredSession={requiredSession}
+        />
+      </div>
+    );
+  }
+
   const step = steps[idx];
   const isSingleStep = steps.length === 1;
   const segments = steps.map((_, i) => {
@@ -170,14 +207,18 @@ export default function SessionPage() {
               <ul className="grid gap-2 my-4 list-none p-0">
                 {steps.map((s, i) => {
                   const done = st.done || i < st.max;
+                  const stepLocked = videoBlocked && i > 0;
                   return (
                     <li key={i}>
                       <button
                         type="button"
+                        disabled={stepLocked}
                         onClick={() => openStep(i)}
                         className={cx(
                           'w-full text-start flex items-center gap-2.5 px-3.5 py-2.5 rounded-[13px] border text-[.94rem] font-medium transition-colors',
-                          done
+                          stepLocked
+                            ? 'bg-surface2/60 border-line text-ink3 opacity-65 cursor-not-allowed'
+                            : done
                             ? 'bg-sig-emerald-bg border-sig-emerald-line'
                             : 'bg-surface2 border-line hover:border-sig-amber-line'
                         )}
@@ -188,7 +229,7 @@ export default function SessionPage() {
                             done ? 'bg-sig-emerald text-white' : 'bg-elev text-ink2'
                           )}
                         >
-                          {done ? '✓' : i + 1}
+                          {stepLocked ? <Lock size={12} /> : done ? '✓' : i + 1}
                         </span>
                         <span className="flex-1">{renderRich(s.title)}</span>
                       </button>

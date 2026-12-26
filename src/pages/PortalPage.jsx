@@ -1,14 +1,17 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Award, CheckCircle2, ChevronLeft, Copy, Sparkles } from 'lucide-react';
-import { UNIT, WORLDS, ALL_SESSIONS, sessionLabel } from '../data';
+import { Award, CheckCircle2, ChevronLeft, Copy, KeyRound, Lock, Sparkles, Unlock } from 'lucide-react';
+import { UNIT, WORLDS, ALL_SESSIONS, sessionLabel, getSessionSteps } from '../data';
 import { BADGES, BADGE_ORDER } from '../data/badges';
 import { useChemStore } from '../store/useChemStore';
+import { getLockStatus } from '../lib/progression';
 import { copyText, shareUrl, cx } from '../lib/utils';
 import { tone } from '../lib/sound';
 import { toast } from '../store/useToastStore';
 import TopHUD from '../components/layout/TopHUD';
 import StudentCard from '../components/layout/StudentCard';
+import TeacherOverrideModal from '../components/layout/TeacherOverrideModal';
 import { Card, Tag, Stars } from '../components/ui/primitives';
 import { renderRich } from '../components/ui/RichText';
 
@@ -37,6 +40,8 @@ export default function PortalPage() {
   const sessions = useChemStore((s) => s.sessions);
   const badges = useChemStore((s) => s.badges);
   const results = useChemStore((s) => s.results);
+  const teacherOverride = useChemStore((s) => s.teacherOverride);
+  const [teacherOpen, setTeacherOpen] = useState(false);
 
   const doneCount = ALL_SESSIONS.filter((s) => sessions[s.id]?.done).length;
   const segments = ALL_SESSIONS.map((s) =>
@@ -125,25 +130,30 @@ export default function PortalPage() {
                     const done = !!st?.done;
                     const started = !done && st?.max > 0;
                     const res = results[s.id];
-                    return (
-                      <Link
-                        key={s.id}
-                        to={s.route}
-                        className={cx(
-                          'group relative flex flex-col justify-between p-4 rounded-[16px] border-[1.5px] transition-all',
-                          'hover:-translate-y-0.5 hover:border-sig-amber-line',
-                          done
-                            ? 'bg-sig-emerald-bg border-sig-emerald-line'
-                            : 'bg-surface2 border-line-strong'
-                        )}
-                      >
+                    const totalSteps = getSessionSteps(s).length;
+                    const { locked, requiredSession } = getLockStatus({
+                      session: s,
+                      world: w,
+                      sessions,
+                      results,
+                      teacherOverride,
+                    });
+
+                    const cardInner = (
+                      <>
                         <div>
                           <div className="flex items-center justify-between gap-2 mb-1.5">
-                            <span className="font-head font-extrabold text-[.82rem] text-ink2">
-                              {sessionLabel(s)}
+                            <span className="font-head font-extrabold text-[.82rem] text-ink2 flex items-center gap-1.5">
+                              <span>{sessionLabel(s)}</span>
+                              {s.videoUrl && <span title="يتضمن فيديو تمهيد">🎬</span>}
                             </span>
                             <div className="flex items-center gap-1.5">
-                              {done ? (
+                              {locked ? (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[.72rem] font-head font-bold bg-surface border border-line text-ink3">
+                                  <Lock size={11} />
+                                  مقفلة
+                                </span>
+                              ) : done ? (
                                 <Stars n={st.stars || 1} className="text-[.95rem]" />
                               ) : started ? (
                                 <Tag tone="gold">قيد التقدم</Tag>
@@ -171,18 +181,59 @@ export default function PortalPage() {
                         </div>
 
                         <div className="flex items-center justify-between mt-3 pt-2.5 border-t border-line text-[.82rem] font-head font-bold">
-                          <span className={done ? 'text-sig-emerald-ink' : 'text-sig-amber-ink'}>
-                            {done
-                              ? `مكتملة (${res ? `${res.score}/${res.total}` : '✓'}) • تدريب`
-                              : started
-                              ? `متابعة (الخطوة ${(st.step || 0) + 1}/${s.steps.length})`
-                              : 'ابدأ الحصة'}
-                          </span>
-                          <ChevronLeft
-                            size={16}
-                            className="text-ink2 transition-transform group-hover:-translate-x-1"
-                          />
+                          {locked ? (
+                            <span className="inline-flex items-center gap-1.5 text-[.78rem] text-ink3">
+                              🔒 أكمل الحصة السابقة أولاً
+                            </span>
+                          ) : (
+                            <>
+                              <span className={done ? 'text-sig-emerald-ink' : 'text-sig-amber-ink'}>
+                                {done
+                                  ? `مكتملة (${res ? `${res.score}/${res.total}` : '✓'}) • تدريب`
+                                  : started
+                                  ? `متابعة (الخطوة ${(st.step || 0) + 1}/${totalSteps})`
+                                  : 'ابدأ الحصة'}
+                              </span>
+                              <ChevronLeft
+                                size={16}
+                                className="text-ink2 transition-transform group-hover:-translate-x-1"
+                              />
+                            </>
+                          )}
                         </div>
+                      </>
+                    );
+
+                    if (locked) {
+                      return (
+                        <div
+                          key={s.id}
+                          aria-disabled="true"
+                          title={
+                            requiredSession
+                              ? `أكمل ${sessionLabel(requiredSession)}: ${requiredSession.title} أولاً`
+                              : 'أكمل الحصة السابقة أولاً'
+                          }
+                          className="relative flex flex-col justify-between p-4 rounded-[16px] border-[1.5px] bg-surface2/70 border-line opacity-70 cursor-not-allowed select-none"
+                        >
+                          {cardInner}
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <Link
+                        key={s.id}
+                        to={s.route}
+                        className={cx(
+                          'group relative flex flex-col justify-between p-4 rounded-[16px] border-[1.5px] transition-all',
+                          'hover:-translate-y-0.5 hover:border-sig-amber-line',
+                          done
+                            ? 'bg-sig-emerald-bg border-sig-emerald-line'
+                            : 'bg-surface2 border-line-strong'
+                        )}
+                      >
+                        {cardInner}
                       </Link>
                     );
                   })}
@@ -190,47 +241,112 @@ export default function PortalPage() {
 
                 {/* Enrichment + Harvest row */}
                 <div className="grid gap-2.5 sm:grid-cols-2 mt-3">
-                  {w.enrichment && (
-                    <Link
-                      to={w.enrichment.route}
-                      className={cx(
-                        'flex items-center justify-between gap-2 px-4 py-3 rounded-[14px] border-[1.5px] transition-colors',
-                        sessions[w.enrichment.id]?.done
-                          ? 'bg-sig-emerald-bg border-sig-emerald-line'
-                          : 'bg-sig-violet-bg border-sig-violet-line hover:brightness-110'
-                      )}
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="text-[1.35rem]">{w.enrichment.icon}</span>
-                        <div className="min-w-0">
-                          <b className="block font-head text-[.94rem] truncate">{w.enrichment.title}</b>
-                          <span className="block text-[.76rem] text-ink2">
-                            {w.enrichment.optional ? 'نشاط إثرائي اختياري' : 'مهمة الأداء الختامية'}
-                          </span>
+                  {w.enrichment && (() => {
+                    const enrLock = getLockStatus({
+                      session: w.enrichment,
+                      world: w,
+                      isEnrichment: true,
+                      sessions,
+                      results,
+                      teacherOverride,
+                    });
+                    if (enrLock.locked) {
+                      return (
+                        <div
+                          aria-disabled="true"
+                          title={
+                            enrLock.requiredSession
+                              ? `أكمل ${sessionLabel(enrLock.requiredSession)}: ${enrLock.requiredSession.title} أولاً`
+                              : 'أكمل الحصة السابقة أولاً'
+                          }
+                          className="flex items-center justify-between gap-2 px-4 py-3 rounded-[14px] border-[1.5px] bg-surface2/70 border-line opacity-70 cursor-not-allowed select-none"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="text-[1.35rem] grayscale">{w.enrichment.icon}</span>
+                            <div className="min-w-0">
+                              <b className="block font-head text-[.94rem] truncate">{w.enrichment.title}</b>
+                              <span className="block text-[.75rem] text-ink3">🔒 أكمل الحصة السابقة أولاً</span>
+                            </div>
+                          </div>
+                          <Lock size={15} className="text-ink3 shrink-0" />
                         </div>
-                      </div>
-                      <ChevronLeft size={16} className="text-ink2 shrink-0" />
-                    </Link>
-                  )}
+                      );
+                    }
+                    return (
+                      <Link
+                        to={w.enrichment.route}
+                        className={cx(
+                          'flex items-center justify-between gap-2 px-4 py-3 rounded-[14px] border-[1.5px] transition-colors',
+                          sessions[w.enrichment.id]?.done
+                            ? 'bg-sig-emerald-bg border-sig-emerald-line'
+                            : 'bg-sig-violet-bg border-sig-violet-line hover:brightness-110'
+                        )}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className="text-[1.35rem]">{w.enrichment.icon}</span>
+                          <div className="min-w-0">
+                            <b className="block font-head text-[.94rem] truncate">{w.enrichment.title}</b>
+                            <span className="block text-[.76rem] text-ink2">
+                              {w.enrichment.optional ? 'نشاط إثرائي اختياري' : 'مهمة الأداء الختامية'}
+                            </span>
+                          </div>
+                        </div>
+                        <ChevronLeft size={16} className="text-ink2 shrink-0" />
+                      </Link>
+                    );
+                  })()}
 
-                  <Link
-                    to={w.harvest.route}
-                    className={cx(
-                      'flex items-center justify-between gap-2 px-4 py-3 rounded-[14px] border-[1.5px] transition-colors',
-                      badges[w.harvest.badge]
-                        ? 'bg-sig-emerald-bg border-sig-emerald-line'
-                        : 'bg-surface2 border-line-strong hover:border-sig-amber-line'
-                    )}
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <Sparkles size={20} className="text-sig-amber-ink shrink-0" />
-                      <div className="min-w-0">
-                        <b className="block font-head text-[.94rem] truncate">{w.harvest.title}</b>
-                        <span className="block text-[.76rem] text-ink2">ملخص + رمز {w.harvest.code}</span>
-                      </div>
-                    </div>
-                    <ChevronLeft size={16} className="text-ink2 shrink-0" />
-                  </Link>
+                  {(() => {
+                    const harvLock = getLockStatus({
+                      world: w,
+                      isHarvest: true,
+                      sessions,
+                      results,
+                      teacherOverride,
+                    });
+                    if (harvLock.locked) {
+                      return (
+                        <div
+                          aria-disabled="true"
+                          title={
+                            harvLock.requiredSession
+                              ? `أكمل ${sessionLabel(harvLock.requiredSession)}: ${harvLock.requiredSession.title} أولاً`
+                              : 'أكمل الحصة السابقة أولاً'
+                          }
+                          className="flex items-center justify-between gap-2 px-4 py-3 rounded-[14px] border-[1.5px] bg-surface2/70 border-line opacity-70 cursor-not-allowed select-none"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <Sparkles size={20} className="text-ink3 shrink-0" />
+                            <div className="min-w-0">
+                              <b className="block font-head text-[.94rem] truncate">{w.harvest.title}</b>
+                              <span className="block text-[.75rem] text-ink3">🔒 أكمل الحصة السابقة أولاً</span>
+                            </div>
+                          </div>
+                          <Lock size={15} className="text-ink3 shrink-0" />
+                        </div>
+                      );
+                    }
+                    return (
+                      <Link
+                        to={w.harvest.route}
+                        className={cx(
+                          'flex items-center justify-between gap-2 px-4 py-3 rounded-[14px] border-[1.5px] transition-colors',
+                          badges[w.harvest.badge]
+                            ? 'bg-sig-emerald-bg border-sig-emerald-line'
+                            : 'bg-surface2 border-line-strong hover:border-sig-amber-line'
+                        )}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <Sparkles size={20} className="text-sig-amber-ink shrink-0" />
+                          <div className="min-w-0">
+                            <b className="block font-head text-[.94rem] truncate">{w.harvest.title}</b>
+                            <span className="block text-[.76rem] text-ink2">ملخص + رمز {w.harvest.code}</span>
+                          </div>
+                        </div>
+                        <ChevronLeft size={16} className="text-ink2 shrink-0" />
+                      </Link>
+                    );
+                  })()}
                 </div>
               </Card>
             </motion.div>
@@ -272,7 +388,26 @@ export default function PortalPage() {
             })}
           </div>
         </Card>
+
+        {/* Discreet Teacher Override trigger */}
+        <div className="mt-4 flex justify-center">
+          <button
+            type="button"
+            onClick={() => setTeacherOpen(true)}
+            className={cx(
+              'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[.8rem] font-head font-bold border transition-colors',
+              teacherOverride
+                ? 'bg-sig-violet-bg border-sig-violet-line text-sig-violet-ink'
+                : 'bg-surface/60 border-line text-ink3 hover:text-ink hover:border-line-strong'
+            )}
+          >
+            {teacherOverride ? <Unlock size={13} /> : <KeyRound size={13} />}
+            <span>{teacherOverride ? 'وضع المعلم مفعّل (اضغط للإدارة)' : 'وضع المعلم'}</span>
+          </button>
+        </div>
       </main>
+
+      <TeacherOverrideModal open={teacherOpen} onClose={() => setTeacherOpen(false)} />
     </div>
   );
 }

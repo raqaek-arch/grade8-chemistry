@@ -54,6 +54,8 @@ export const WORLD2 = {
       title: 'ميزان التفاعل',
       code: 'W2-M1',
       badge: 'w2s5',
+      videoUrl: null, // e.g. `${import.meta.env.BASE_URL}videos/s5.mp4` or YouTube embed URL
+      videoDurationSec: null,
       goals: 'التمييز بين التغير الكيميائي والفيزيائي، وكتابة المعادلة اللفظية والرمزية مع الحالات الفيزيائية، وتفسير حفظ الكتلة.',
       steps: [
         {
@@ -206,6 +208,8 @@ export const WORLD2 = {
       title: 'ورشة الموازنة',
       code: 'W2-M2',
       badge: 'w2s6',
+      videoUrl: null,
+      videoDurationSec: null,
       goals: 'موازنة المعادلات الكيميائية الرمزية بخطوات الكتاب الأربع (أمثلة الكالسيوم وكربونات البوتاسيوم وسؤال الأمونيا).',
       steps: [
         {
@@ -401,6 +405,8 @@ export const WORLD2 = {
       title: 'مختبر الدلالات (1)',
       code: 'W2-M3',
       badge: 'w2s7',
+      videoUrl: null,
+      videoDurationSec: null,
       goals: 'استنتاج دلالات حدوث التفاعل: انطلاق غاز وحرارة، تغيّر اللون، وتشكّل راسب، وموازنة معادلة نشاط (3).',
       steps: [
         {
@@ -540,6 +546,8 @@ export const WORLD2 = {
       title: 'مختبر الدلالات (2)',
       code: 'W2-M4',
       badge: 'w2s8',
+      videoUrl: null,
+      videoDurationSec: null,
       goals: 'استقصاء الكواشف الطبيعية وانبعاث الضوء كدلالات للتفاعل، وتصنيف التفاعلات حسب دلالاتها (سؤال الوحدة ص 24).',
       steps: [
         {

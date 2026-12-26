@@ -1,0 +1,2 @@
+# Place session intro MP4 videos here (e.g., s2.mp4, s3.mp4, ..., s12.mp4).
+# They are automatically served at `${import.meta.env.BASE_URL}videos/<filename>`.
